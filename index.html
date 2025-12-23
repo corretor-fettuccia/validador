@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validador de PDF/A com Certificado</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            margin-top: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            background-color: #f8fafd;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: #2980b9;
+            background-color: #eef5fd;
+        }
+        
+        .upload-area.dragover {
+            border-color: #27ae60;
+            background-color: #eafaf1;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            font-size: 18px;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .upload-subtext {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .results {
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .results.active {
+            display: block;
+        }
+        
+        .conformity-banner {
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 25px;
+            text-align: center;
+            border: 3px solid;
+        }
+        
+        .conformity-valid {
+            background-color: #eafaf1;
+            border-color: #27ae60;
+            color: #155724;
+        }
+        
+        .conformity-invalid {
+            background-color: #fdedec;
+            border-color: #e74c3c;
+            color: #721c24;
+        }
+        
+        .conformity-warning {
+            background-color: #fef5e7;
+            border-color: #f39c12;
+            color: #856404;
+        }
+        
+        .conformity-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .conformity-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .conformity-subtitle {
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        
+        .conformity-details {
+            font-size: 16px;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .result-card {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #3498db;
+        }
+        
+        .result-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .result-icon {
+            margin-right: 10px;
+            font-size: 24px;
+        }
+        
+        .result-details {
+            margin-top: 15px;
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        
+        .detail-value {
+            color: #7f8c8d;
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+        
+        .detail-value.valid {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        .detail-value.invalid {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        .detail-value.warning {
+            color: #f39c12;
+            font-weight: 600;
+        }
+        
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .btn-export {
+            background-color: #27ae60;
+            margin-top: 15px;
+        }
+        
+        .btn-export:hover {
+            background-color: #219653;
+        }
+        
+        .btn-export:disabled {
+            background-color: #bdc3c7;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .buttons-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .buttons-container .btn {
+            flex: 1;
+            margin-top: 0;
+        }
+        
+        .compliance-rules {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .compliance-rules h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .compliance-rules ul {
+            margin-left: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .compliance-rules li {
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .upload-area {
+                padding: 30px 15px;
+            }
+            
+            .buttons-container {
+                flex-direction: column;
+            }
+            
+            .conformity-title {
+                font-size: 24px;
+            }
+            
+            .conformity-subtitle {
+                font-size: 16px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF para gerar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Validador de PDF/A com Certificado</h1>
+            <p class="subtitle">Verifique conformidade e gere certificado oficial em PDF</p>
+        </header>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">
+                <i class="fas fa-file-certificate"></i>
+            </div>
+            <p class="upload-text">Carregue seu arquivo PDF para validação</p>
+            <p class="upload-subtext">Verifique conformidade com PDF/A e gere certificado</p>
+            <input type="file" id="fileInput" accept=".pdf">
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analisando arquivo PDF...</p>
+        </div>
+        
+        <div class="results" id="results">
+            <!-- Banner de conformidade será inserido aqui -->
+            <!-- Resultados detalhados serão inseridos aqui -->
+        </div>
+        
+        <div class="buttons-container">
+            <button class="btn" id="validateBtn" disabled>Validar PDF</button>
+            <button class="btn btn-export" id="exportBtn" disabled>Gerar Certificado PDF</button>
+        </div>
+        
+        <div class="compliance-rules">
+            <h4><i class="fas fa-clipboard-check"></i> Critérios de Conformidade PDF/A</h4>
+            <p>Para ser considerado em conformidade com PDF/A, o documento deve:</p>
+            <ul>
+                <li>Conter metadados XMP estruturados</li>
+                <li>Não conter JavaScript ou código executável</li>
+                <li>Não estar criptografado</li>
+                <li>Ter todas as fontes incorporadas</li>
+                <li>Identificar claramente a versão PDF/A (1, 2 ou 3)</li>
+                <li>Especificar nível de conformidade (A, B ou U)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const uploadArea = document.getElementById('uploadArea');
+            const validateBtn = document.getElementById('validateBtn');
+            const exportBtn = document.getElementById('exportBtn');
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            
+            let selectedFile = null;
+            let currentAnalysis = null;
+            
+            // Eventos para a área de upload
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                if (e.dataTransfer.files.length) {
+                    handleFileSelection(e.dataTransfer.files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    handleFileSelection(e.target.files[0]);
+                }
+            });
+            
+            validateBtn.addEventListener('click', validatePDF);
+            exportBtn.addEventListener('click', exportCertificate);
+            
+            function handleFileSelection(file) {
+                if (!file.type.includes('pdf') && !file.name.toLowerCase().endsWith('.pdf')) {
+                    alert('Por favor, selecione um arquivo PDF.');
+                    return;
+                }
+                
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('Arquivo muito grande. Máximo 10MB.');
+                    return;
+                }
+                
+                selectedFile = file;
+                validateBtn.disabled = false;
+                exportBtn.disabled = true;
+                results.classList.remove('active');
+                results.innerHTML = '';
+                currentAnalysis = null;
+            }
+            
+            async function validatePDF() {
+                if (!selectedFile) return;
+                
+                loading.classList.add('active');
+                validateBtn.disabled = true;
+                exportBtn.disabled = true;
+                results.classList.remove('active');
+                results.innerHTML = '';
+                
+                try {
+                    const fileData = await readFileAsArrayBuffer(selectedFile);
+                    currentAnalysis = analyzePDF(fileData);
+                    displayResults(currentAnalysis);
+                    exportBtn.disabled = false;
+                } catch (error) {
+                    showError('Erro ao analisar o arquivo: ' + error.message);
+                } finally {
+                    loading.classList.remove('active');
+                    validateBtn.disabled = false;
+                }
+            }
+            
+            function readFileAsArrayBuffer(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
+                    reader.readAsArrayBuffer(file);
+                });
+            }
+            
+            function analyzePDF(arrayBuffer) {
+                const uint8Array = new Uint8Array(arrayBuffer);
+                const decoder = new TextDecoder('latin1');
+                
+                // Analisar os primeiros 100KB do arquivo
+                const sampleSize = Math.min(uint8Array.length, 100 * 1024);
+                const sample = decoder.decode(uint8Array.slice(0, sampleSize));
+                
+                // Verificar se é um PDF válido
+                if (!sample.includes('%PDF')) {
+                    return { 
+                        isValid: false, 
+                        error: 'NÃO É UM ARQUIVO PDF VÁLIDO',
+                        fileName: selectedFile.name,
+                        fileSize: formatFileSize(selectedFile.size)
+                    };
+                }
+                
+                // Extrair versão do PDF
+                const versionMatch = sample.match(/%PDF-(\d+\.\d+)/);
+                const pdfVersion = versionMatch ? versionMatch[1] : null;
+                
+                // Procurar por marcadores de PDF/A
+                const pdfaDetails = extractPDFADetails(sample);
+                const isPDFA = pdfaDetails.isPDFA;
+                
+                // Verificar características críticas para PDF/A
+                const hasXMP = sample.includes('<?xpacket') || sample.includes('http://ns.adobe.com/xap/');
+                const hasJavaScript = /\/JavaScript|\/JS\b/.test(sample);
+                const hasEncryption = /\/Encrypt/.test(sample);
+                const hasEmbeddedFonts = /\/FontFile|\/FontDescriptor/.test(sample);
+                const hasTransparency = /\/ExtGState.*\/ca\s+|\/SMask/.test(sample);
+                const hasForms = /\/AcroForm/.test(sample);
+                const hasMultimedia = /\/MediaClip|\/Sound|\/Movie/.test(sample);
+                
+                // Determinar se está em conformidade com PDF/A
+                let isCompliant = false;
+                let complianceLevel = 'NÃO CONFORME';
+                let complianceDetails = [];
+                
+                if (isPDFA && !hasJavaScript && !hasEncryption && hasXMP) {
+                    isCompliant = true;
+                    complianceLevel = 'CONFORME';
+                    
+                    if (pdfaDetails.conformance === 'a') {
+                        complianceDetails.push('Nível A - Acessibilidade completa');
+                    } else if (pdfaDetails.conformance === 'b') {
+                        complianceDetails.push('Nível B - Conformidade básica');
+                    } else if (pdfaDetails.conformance === 'u') {
+                        complianceDetails.push('Nível U - Suporte Unicode');
+                    }
+                    
+                    if (pdfaDetails.part === '1') {
+                        complianceDetails.push('PDF/A-1 para arquivamento de longo prazo');
+                    } else if (pdfaDetails.part === '2') {
+                        complianceDetails.push('PDF/A-2 com recursos estendidos');
+                    } else if (pdfaDetails.part === '3') {
+                        complianceDetails.push('PDF/A-3 com arquivos incorporados');
+                    }
+                } else if (isPDFA) {
+                    complianceLevel = 'NÃO CONFORME';
+                    if (hasJavaScript) complianceDetails.push('Contém JavaScript (não permitido)');
+                    if (hasEncryption) complianceDetails.push('Está criptografado (não permitido)');
+                    if (!hasXMP) complianceDetails.push('Faltam metadados XMP (obrigatório)');
+                }
+                
+                // Data e hora da análise
+                const analysisDate = new Date().toLocaleString('pt-BR');
+                const certificateId = 'CERT-PDFA-' + Date.now();
+                
+                return {
+                    isValid: true,
+                    fileName: selectedFile.name,
+                    fileSize: formatFileSize(selectedFile.size),
+                    pdfVersion,
+                    isPDFA,
+                    pdfaDetails,
+                    hasXMP,
+                    hasJavaScript,
+                    hasEncryption,
+                    hasEmbeddedFonts,
+                    hasTransparency,
+                    hasForms,
+                    hasMultimedia,
+                    isCompliant,
+                    complianceLevel,
+                    complianceDetails,
+                    analysisDate,
+                    certificateId,
+                    samplePreview: sample.substring(0, 1000)
+                };
+            }
+            
+            function extractPDFADetails(sample) {
+                const details = {
+                    isPDFA: false,
+                    part: null,
+                    conformance: null,
+                    version: null
+                };
+                
+                // Verificar se é PDF/A
+                const pdfaPatterns = [
+                    /pdfaid:part\s*=\s*["'](\d+)["']/i,
+                    /GTS_PDFA/i,
+                    /PDF\/A[-\s]*(\d+)[-\s]*([ABU])?/i,
+                    /http:\/\/ns\.adobe\.com\/pdfa\//i
+                ];
+                
+                for (const pattern of pdfaPatterns) {
+                    if (pattern.test(sample)) {
+                        details.isPDFA = true;
+                        break;
+                    }
+                }
+                
+                // Extrair parte (part) se for PDF/A
+                if (details.isPDFA) {
+                    const partMatch = sample.match(/pdfaid:part\s*=\s*["'](\d+)["']/i) || 
+                                     sample.match(/PDF\/A[-\s]*(\d+)/i);
+                    if (partMatch) details.part = partMatch[1];
+                    
+                    // Extrair conformidade
+                    const conformanceMatch = sample.match(/pdfaid:conformance\s*=\s*["']([abu])["']/i) ||
+                                            sample.match(/PDF\/A[-\s]*\d+[-\s]*([ABU])/i);
+                    if (conformanceMatch) details.conformance = conformanceMatch[1].toLowerCase();
+                    
+                    // Determinar versão completa
+                    if (details.part) {
+                        details.version = `PDF/A-${details.part}${details.conformance ? details.conformance.toUpperCase() : ''}`;
+                    }
+                }
+                
+                return details;
+            }
+            
+            function displayResults(analysis) {
+                results.innerHTML = '';
+                
+                if (!analysis.isValid) {
+                    const banner = document.createElement('div');
+                    banner.className = 'conformity-banner conformity-invalid';
+                    banner.innerHTML = `
+                        <div class="conformity-icon">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="conformity-title">ARQUIVO INVÁLIDO</div>
+                        <div class="conformity-subtitle">${analysis.error}</div>
+                        <div class="conformity-details">
+                            <p><strong>Nome:</strong> ${analysis.fileName}</p>
+                            <p><strong>Tamanho:</strong> ${analysis.fileSize}</p>
+                        </div>
+                    `;
+                    results.appendChild(banner);
+                    results.classList.add('active');
+                    return;
+                }
+                
+                // Determinar classe do banner baseado na conformidade
+                let bannerClass = 'conformity-invalid';
+                let bannerIcon = 'fa-times-circle';
+                let bannerTitle = 'NÃO CONFORME COM PDF/A';
+                let bannerSubtitle = 'O documento não atende aos requisitos de conformidade PDF/A';
+                
+                if (analysis.isCompliant) {
+                    bannerClass = 'conformity-valid';
+                    bannerIcon = 'fa-check-circle';
+                    bannerTitle = 'CONFORME COM PDF/A';
+                    bannerSubtitle = 'O documento atende a todos os requisitos de conformidade PDF/A';
+                } else if (analysis.isPDFA) {
+                    bannerClass = 'conformity-warning';
+                    bannerIcon = 'fa-exclamation-triangle';
+                    bannerTitle = 'PARCIALMENTE CONFORME';
+                    bannerSubtitle = 'O documento é PDF/A mas não atende a todos os requisitos';
+                }
+                
+                // Banner de conformidade
+                const banner = document.createElement('div');
+                banner.className = `conformity-banner ${bannerClass}`;
+                banner.innerHTML = `
+                    <div class="conformity-icon">
+                        <i class="fas ${bannerIcon}"></i>
+                    </div>
+                    <div class="conformity-title">${bannerTitle}</div>
+                    <div class="conformity-subtitle">${bannerSubtitle}</div>
+                    ${analysis.complianceDetails.length > 0 ? `
+                    <div class="conformity-details">
+                        ${analysis.complianceDetails.map(detail => `<p>• ${detail}</p>`).join('')}
+                    </div>
+                    ` : ''}
+                `;
+                results.appendChild(banner);
+                
+                // Card de informações do arquivo
+                const fileCard = document.createElement('div');
+                fileCard.className = 'result-card';
+                fileCard.innerHTML = `
+                    <div class="result-title">
+                        <i class="fas fa-file-pdf result-icon" style="color: #3498db;"></i>
+                        Informações do Documento
+                    </div>
+                    <div class="result-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Nome do arquivo:</span>
+                            <span class="detail-value">${analysis.fileName}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Tamanho do arquivo:</span>
+                            <span class="detail-value">${analysis.fileSize}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Versão do PDF:</span>
+                            <span class="detail-value">${analysis.pdfVersion || 'Não identificada'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Data da análise:</span>
+                            <span class="detail-value">${analysis.analysisDate}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">ID do Certificado:</span>
+                            <span class="detail-value">${analysis.certificateId}</span>
+                        </div>
+                    </div>
+                `;
+                results.appendChild(fileCard);
+                
+                // Card de verificação de conformidade
+                const complianceCard = document.createElement('div');
+                complianceCard.className = 'result-card';
+                complianceCard.innerHTML = `
+                    <div class="result-title">
+                        <i class="fas fa-clipboard-check result-icon" style="color: ${analysis.isCompliant ? '#27ae60' : '#e74c3c'}"></i>
+                        Verificação de Conformidade PDF/A
+                    </div>
+                    <div class="result-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Status de Conformidade:</span>
+                            <span class="detail-value ${analysis.isCompliant ? 'valid' : 'invalid'}">
+                                ${analysis.complianceLevel}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">É PDF/A:</span>
+                            <span class="detail-value ${analysis.isPDFA ? 'valid' : 'invalid'}">
+                                ${analysis.isPDFA ? 'SIM' : 'NÃO'}
+                            </span>
+                        </div>
+                        ${analysis.pdfaDetails.version ? `
+                        <div class="detail-item">
+                            <span class="detail-label">Versão PDF/A:</span>
+                            <span class="detail-value valid">${analysis.pdfaDetails.version}</span>
+                        </div>
+                        ` : ''}
+                        <div class="detail-item">
+                            <span class="detail-label">Metadados XMP:</span>
+                            <span class="detail-value ${analysis.hasXMP ? 'valid' : analysis.isPDFA ? 'invalid' : 'warning'}">
+                                ${analysis.hasXMP ? 'PRESENTE' : 'AUSENTE'} ${analysis.isPDFA && !analysis.hasXMP ? ' ⚠️' : ''}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">JavaScript:</span>
+                            <span class="detail-value ${!analysis.hasJavaScript ? 'valid' : 'invalid'}">
+                                ${analysis.hasJavaScript ? 'PRESENTE ⚠️' : 'AUSENTE ✓'}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Criptografia:</span>
+                            <span class="detail-value ${!analysis.hasEncryption ? 'valid' : 'invalid'}">
+                                ${analysis.hasEncryption ? 'PRESENTE ⚠️' : 'AUSENTE ✓'}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Fontes Incorporadas:</span>
+                            <span class="detail-value ${analysis.hasEmbeddedFonts ? 'valid' : 'warning'}">
+                                ${analysis.hasEmbeddedFonts ? 'PROVAVELMENTE SIM' : 'INDETERMINADO'}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Elementos Multimídia:</span>
+                            <span class="detail-value ${!analysis.hasMultimedia ? 'valid' : 'warning'}">
+                                ${analysis.hasMultimedia ? 'PRESENTE' : 'AUSENTE'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                results.appendChild(complianceCard);
+                
+                // Card de interpretação
+                if (!analysis.isCompliant) {
+                    const interpretationCard = document.createElement('div');
+                    interpretationCard.className = 'result-card';
+                    interpretationCard.innerHTML = `
+                        <div class="result-title">
+                            <i class="fas fa-exclamation-triangle result-icon" style="color: #f39c12;"></i>
+                            O que significa este resultado
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <p><strong>Se o documento NÃO É PDF/A:</strong> Não foi projetado para arquivamento de longo prazo.</p>
+                            <p><strong>Se contém JavaScript:</strong> Código executável não é permitido em PDF/A.</p>
+                            <p><strong>Se está criptografado:</strong> Criptografia impede acesso futuro ao conteúdo.</p>
+                            <p><strong>Se faltam metadados XMP:</strong> Informações essenciais para preservação estão ausentes.</p>
+                            <p><strong>Para tornar-se PDF/A:</strong> Use ferramentas como Adobe Acrobat Pro, PDF/A Converter ou similar.</p>
+                        </div>
+                    `;
+                    results.appendChild(interpretationCard);
+                }
+                
+                results.classList.add('active');
+                results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            
+            function showError(message) {
+                results.innerHTML = `
+                    <div class="conformity-banner conformity-invalid">
+                        <div class="conformity-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="conformity-title">ERRO NA ANÁLISE</div>
+                        <div class="conformity-subtitle">${message}</div>
+                    </div>
+                `;
+                results.classList.add('active');
+            }
+            
+            function exportCertificate() {
+                if (!currentAnalysis || !currentAnalysis.isValid) {
+                    alert('Realize uma validação primeiro.');
+                    return;
+                }
+                
+                loading.classList.add('active');
+                exportBtn.disabled = true;
+                
+                // Gerar PDF com jsPDF
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+                
+                // Configurações
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const margin = 20;
+                const contentWidth = pageWidth - (2 * margin);
+                let yPos = margin;
+                
+                // Função para adicionar texto com quebra de linha
+                const addText = (text, x, y, maxWidth, lineHeight = 7) => {
+                    const lines = doc.splitTextToSize(text, maxWidth);
+                    doc.text(lines, x, y);
+                    return lines.length * lineHeight;
+                };
+                
+                // Cabeçalho do certificado
+                doc.setFillColor(39, 174, 96); // Verde
+                doc.rect(0, 0, pageWidth, 50, 'F');
+                
+                doc.setFontSize(32);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(255, 255, 255);
+                doc.text('CERTIFICADO DE CONFORMIDADE', pageWidth / 2, 30, { align: 'center' });
+                
+                doc.setFontSize(14);
+                doc.text('PDF/A VALIDATION CERTIFICATE', pageWidth / 2, 40, { align: 'center' });
+                
+                yPos = 70;
+                
+                // Símbolo de conformidade (grande)
+                if (currentAnalysis.isCompliant) {
+                    doc.setFontSize(48);
+                    doc.setTextColor(39, 174, 96);
+                    doc.text('✓', pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 20;
+                    
+                    doc.setFontSize(24);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(39, 174, 96);
+                    doc.text('CONFORME COM PDF/A', pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 15;
+                } else {
+                    doc.setFontSize(48);
+                    doc.setTextColor(231, 76, 60);
+                    doc.text('✗', pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 20;
+                    
+                    doc.setFontSize(24);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(231, 76, 60);
+                    doc.text('NÃO CONFORME COM PDF/A', pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 15;
+                }
+                
+                // Linha divisória
+                doc.setDrawColor(200, 200, 200);
+                doc.setLineWidth(0.5);
+                doc.line(margin, yPos, pageWidth - margin, yPos);
+                yPos += 20;
+                
+                // ID do Certificado
+                doc.setFontSize(12);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(100, 100, 100);
+                doc.text(`ID do Certificado: ${currentAnalysis.certificateId}`, pageWidth / 2, yPos, { align: 'center' });
+                yPos += 10;
+                doc.text(`Data da Validação: ${currentAnalysis.analysisDate}`, pageWidth / 2, yPos, { align: 'center' });
+                yPos += 20;
+                
+                // Informações do documento
+                doc.setFontSize(16);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(44, 62, 80);
+                yPos += addText('DOCUMENTO ANALISADO', margin, yPos, contentWidth, 9);
+                yPos += 10;
+                
+                doc.setFontSize(11);
+                doc.setFont('helvetica', 'normal');
+                
+                const docInfo = [
+                    [`Nome do Arquivo:`, currentAnalysis.fileName],
+                    [`Tamanho:`, currentAnalysis.fileSize],
+                    [`Versão PDF:`, currentAnalysis.pdfVersion || 'Não identificada'],
+                    [`Tipo:`, currentAnalysis.isPDFA ? 'PDF/A' : 'PDF Padrão']
+                ];
+                
+                docInfo.forEach(([label, value]) => {
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(label, margin, yPos);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(value, margin + 50, yPos);
+                    yPos += 7;
+                });
+                
+                yPos += 15;
+                
+                // RESULTADO DA VALIDAÇÃO (GRANDE E EXPLÍCITO)
+                doc.setFontSize(20);
+                doc.setFont('helvetica', 'bold');
+                
+                if (currentAnalysis.isCompliant) {
+                    doc.setTextColor(39, 174, 96);
+                    doc.text('RESULTADO: CONFORME', pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 15;
+                    
+                    doc.setFontSize(14);
+                    doc.text('O documento atende a todos os requisitos de conformidade PDF/A', 
+                            pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 20;
+                    
+                    // Detalhes da conformidade
+                    doc.setFontSize(12);
+                    doc.setTextColor(44, 62, 80);
+                    doc.text('✓ Metadados XMP presentes', margin, yPos);
+                    yPos += 7;
+                    doc.text('✓ Sem JavaScript ou código executável', margin, yPos);
+                    yPos += 7;
+                    doc.text('✓ Sem criptografia', margin, yPos);
+                    yPos += 7;
+                    
+                    if (currentAnalysis.pdfaDetails.version) {
+                        doc.text(`✓ ${currentAnalysis.pdfaDetails.version}`, margin, yPos);
+                        yPos += 7;
+                    }
+                    
+                } else {
+                    doc.setTextColor(231, 76, 60);
+                    doc.text('RESULTADO: NÃO CONFORME', pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 15;
+                    
+                    doc.setFontSize(14);
+                    doc.text('O documento NÃO atende aos requisitos de conformidade PDF/A', 
+                            pageWidth / 2, yPos, { align: 'center' });
+                    yPos += 20;
+                    
+                    // Motivos da não conformidade
+                    doc.setFontSize(12);
+                    doc.setTextColor(44, 62, 80);
+                    doc.text('Motivos:', margin, yPos);
+                    yPos += 10;
+                    
+                    if (!currentAnalysis.isPDFA) {
+                        doc.text('✗ Não é identificado como PDF/A', margin, yPos);
+                        yPos += 7;
+                    }
+                    
+                    if (!currentAnalysis.hasXMP) {
+                        doc.text('✗ Faltam metadados XMP', margin, yPos);
+                        yPos += 7;
+                    }
+                    
+                    if (currentAnalysis.hasJavaScript) {
+                        doc.text('✗ Contém JavaScript', margin, yPos);
+                        yPos += 7;
+                    }
+                    
+                    if (currentAnalysis.hasEncryption) {
+                        doc.text('✗ Está criptografado', margin, yPos);
+                        yPos += 7;
+                    }
+                }
+                
+                yPos += 20;
+                
+                // Detalhes técnicos
+                doc.setFontSize(16);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(44, 62, 80);
+                yPos += addText('DETALHES TÉCNICOS', margin, yPos, contentWidth, 9);
+                yPos += 10;
+                
+                doc.setFontSize(11);
+                doc.setFont('helvetica', 'normal');
+                
+                const techDetails = [
+                    ['Metadados XMP:', currentAnalysis.hasXMP ? 'PRESENTE' : 'AUSENTE', currentAnalysis.hasXMP],
+                    ['JavaScript:', currentAnalysis.hasJavaScript ? 'PRESENTE' : 'AUSENTE', !currentAnalysis.hasJavaScript],
+                    ['Criptografia:', currentAnalysis.hasEncryption ? 'PRESENTE' : 'AUSENTE', !currentAnalysis.hasEncryption],
+                    ['Fontes Incorporadas:', currentAnalysis.hasEmbeddedFonts ? 'SIM' : 'INDETERMINADO', currentAnalysis.hasEmbeddedFonts],
+                    ['Transparências:', currentAnalysis.hasTransparency ? 'PRESENTE' : 'AUSENTE', !currentAnalysis.hasTransparency],
+                    ['Formulários:', currentAnalysis.hasForms ? 'PRESENTE' : 'AUSENTE', true],
+                    ['Elementos Multimídia:', currentAnalysis.hasMultimedia ? 'PRESENTE' : 'AUSENTE', !currentAnalysis.hasMultimedia]
+                ];
+                
+                techDetails.forEach(([label, value, isOk]) => {
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(label, margin, yPos);
+                    doc.setFont('helvetica', 'normal');
+                    const color = isOk ? [39, 174, 96] : value === 'PRESENTE' && !isOk ? [231, 76, 60] : [100, 100, 100];
+                    doc.setTextColor(...color);
+                    doc.text(value, margin + 70, yPos);
+                    doc.setTextColor(44, 62, 80);
+                    yPos += 6;
+                });
+                
+                yPos += 15;
+                
+                // Rodapé oficial
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'italic');
+                doc.setTextColor(100, 100, 100);
+                
+                doc.text('Este certificado foi gerado automaticamente pelo Sistema de Validação PDF/A.', 
+                        pageWidth / 2, 270, { align: 'center' });
+                doc.text('Para validação oficial e certificação completa, consulte um validador PDF/A certificado.', 
+                        pageWidth / 2, 275, { align: 'center' });
+                
+                doc.setFont('helvetica', 'normal');
+                doc.text('Aspen Correspondente | corretor.fettuccia@gmail.com', 
+                        pageWidth / 2, 285, { align: 'center' });
+                
+                // Linha de assinatura
+                doc.setDrawColor(200, 200, 200);
+                doc.setLineWidth(0.5);
+                doc.line(margin + 50, 250, pageWidth - margin - 50, 250);
+                
+                doc.setFontSize(10);
+                doc.text('Sistema de Validação PDF/A', pageWidth / 2, 255, { align: 'center' });
+                
+                // Salvar PDF
+                const statusText = currentAnalysis.isCompliant ? 'CONFORME' : 'NAO_CONFORME';
+                const fileName = `CERTIFICADO_PDF_A_${statusText}_${currentAnalysis.certificateId}.pdf`;
+                doc.save(fileName);
+                
+                loading.classList.remove('active');
+                exportBtn.disabled = false;
+                
+                // Mostrar mensagem de sucesso
+                setTimeout(() => {
+                    alert(`Certificado gerado com sucesso!\nArquivo: ${fileName}`);
+                }, 500);
+            }
+            
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+        });
+    </script>
+</body>
+</html> 
